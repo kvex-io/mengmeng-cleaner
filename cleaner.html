@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>萌萌照片清理 🐾</title>
+<style>
+  :root {
+    --bg: #fff7fb;
+    --card: #ffffff;
+    --pink: #ff8fb1;
+    --pink-soft: #ffe3ee;
+    --mint: #8ee6c8;
+    --mint-soft: #e2fbf2;
+    --text: #4a3b43;
+    --muted: #9a8a92;
+    --danger: #ff6b81;
+    --shadow: 0 10px 30px rgba(255, 143, 177, 0.18);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at top left, #fff0f6, #fff7fb 40%, #f2fff9 100%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 18px 14px 110px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #ffe3ee, #e2fbf2);
+    border-radius: 28px;
+    padding: 22px 18px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "🐾";
+    position: absolute;
+    right: 16px;
+    bottom: 10px;
+    font-size: 38px;
+    opacity: 0.25;
+    transform: rotate(-12deg);
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    letter-spacing: 0.5px;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 16px;
+    margin-top: 14px;
+    box-shadow: 0 6px 22px rgba(160, 120, 140, 0.08);
+  }
+  .pick-zone {
+    border: 2px dashed #ffc3d8;
+    border-radius: 20px;
+    padding: 18px;
+    text-align: center;
+    background: #fffafc;
+  }
+  .pick-zone .emoji { font-size: 34px; }
+  .pick-zone p { font-size: 13px; color: var(--muted); margin: 8px 0 14px; }
+  .btn {
+    border: none;
+    border-radius: 999px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+    font-family: inherit;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, #ff8fb1, #ffb3c9);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(255, 143, 177, 0.35);
+  }
+  .btn-mint {
+    background: linear-gradient(135deg, #74d9b8, #a5f0d8);
+    color: #1d5b49;
+    box-shadow: 0 8px 20px rgba(116, 217, 184, 0.3);
+  }
+  .btn-ghost {
+    background: #f6f1f4;
+    color: var(--text);
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ff6b81, #ff94a6);
+    color: #fff;
+  }
+  .btn-block { width: 100%; }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+  .btn-row .btn { flex: 1; }
+  .hidden { display: none !important; }
+
+  .status {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+  .progress-wrap {
+    margin-top: 12px;
+    height: 10px;
+    background: #f1e6ec;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff8fb1, #8ee6c8);
+    border-radius: 999px;
+    transition: width .2s ease;
+  }
+
+  .summary {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .summary-item {
+    flex: 1;
+    background: linear-gradient(135deg, #fff1f7, #f0fff9);
+    border-radius: 18px;
+    padding: 12px;
+    text-align: center;
+  }
+  .summary-item .num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--pink);
+  }
+  .summary-item .label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .group {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 14px;
+    margin-top: 14px;
+    box-shadow: 0 6px 22px rgba(160, 120, 140, 0.08);
+  }
+  .group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .group-title { font-size: 14px; font-weight: 700; }
+  .group-meta { font-size: 11px; color: var(--muted); }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .photo-item {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f8f2f5;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+  .photo-item.best { border-color: #74d9b8; }
+  .photo-item img {
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+    display: block;
+    background: #eee;
+  }
+  .badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+  }
+  .badge-best { background: rgba(116, 217, 184, 0.95); color: #104533; }
+  .badge-del { background: rgba(255, 107, 129, 0.92); color: #fff; }
+  .check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .photo-item.selected .check {
+    background: var(--danger);
+    color: #fff;
+    border-color: #fff;
+  }
+  .photo-info {
+    padding: 6px 8px 8px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .photo-info .name {
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 26px rgba(160, 120, 140, 0.12);
+    z-index: 20;
+  }
+  .bottom-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bottom-info {
+    flex: 1;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .bottom-info strong { color: var(--danger); }
+
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(74, 59, 67, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal {
+    width: 100%;
+    max-width: 360px;
+    background: #fff;
+    border-radius: 26px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+  }
+  .modal .emoji { font-size: 40px; }
+  .modal h3 { margin: 10px 0 6px; font-size: 18px; }
+  .modal p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .modal .btn-row { margin-top: 18px; }
+
+  .result-list {
+    margin-top: 12px;
+    max-height: 220px;
+    overflow: auto;
+    text-align: left;
+    background: #faf5f8;
+    border-radius: 14px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 92px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(74, 59, 67, 0.9);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .25s ease;
+    z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <h1>🐾 萌萌照片清理</h1>
+    <p>本地处理 · 不上传照片 · 自动保留最佳一张<br/>相似/重复照片帮你挑出来，确认后再删</p>
+  </div>
+
+  <div class="card" id="pickCard">
+    <div class="pick-zone">
+      <div class="emoji">🖼️✨</div>
+      <p>建议每次选 50~100 张，手机低内存也不卡<br/>支持 JPG / PNG / WEBP（iPhone HEIC 可能需先转成 JPG）</p>
+      <input type="file" id="fileInput" accept="image/*" multiple class="hidden" />
+      <button class="btn btn-primary btn-block" id="pickBtn">选择照片</button>
+    </div>
+    <div class="status" id="statusText">还没有选择照片哦～</div>
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="summary hidden" id="summary">
+    <div class="summary-item">
+      <div class="num" id="groupCount">0</div>
+      <div class="label">相似/重复组</div>
+    </div>
+    <div class="summary-item">
+      <div class="num" id="delCountTop">0</div>
+      <div class="label">待确认删除</div>
+    </div>
+    <div class="summary-item">
+      <div class="num" id="saveSize">0 MB</div>
+      <div class="label">预计释放</div>
+    </div>
+  </div>
+
+  <div id="groupsContainer"></div>
+</div>
+
+<div class="bottom-bar hidden" id="bottomBar">
+  <div class="bottom-inner">
+    <div class="bottom-info">
+      已选 <strong id="selectedCount">0</strong> 张<br/>
+      预计释放 <strong id="selectedSize">0 MB</strong>
+    </div>
+    <button class="btn btn-danger" id="confirmBtn">确认删除所选</button>
+  </div>
+</div>
+
+<div class="modal-mask hidden" id="modalMask">
+  <div class="modal">
+    <div class="emoji" id="modalEmoji">🥺</div>
+    <h3 id="modalTitle">确认删除吗？</h3>
+    <p id="modalDesc"></p>
+    <div id="resultListWrap" class="hidden">
+      <div class="result-list" id="resultList"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="modalCancel">再想想</button>
+      <button class="btn btn-danger" id="modalOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const fileInput = document.getElementById('fileInput');
+  const pickBtn = document.getElementById('pickBtn');
+  const statusText = document.getElementById('statusText');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const summary = document.getElementById('summary');
+  const groupsContainer = document.getElementById('groupsContainer');
+  const bottomBar = document.getElementById('bottomBar');
+  const selectedCountEl = document.getElementById('selectedCount');
+  const selectedSizeEl = document.getElementById('selectedSize');
+  const groupCountEl = document.getElementById('groupCount');
+  const delCountTopEl = document.getElementById('delCountTop');
+  const saveSizeEl = document.getElementById('saveSize');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const modalMask = document.getElementById('modalMask');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDesc = document.getElementById('modalDesc');
+  const modalEmoji = document.getElementById('modalEmoji');
+  const modalCancel = document.getElementById('modalCancel');
+  const modalOk = document.getElementById('modalOk');
+  const resultListWrap = document.getElementById('resultListWrap');
+  const resultList = document.getElementById('resultList');
+  const toast = document.getElementById('toast');
+
+  let allPhotos = []; // { file, name, size, url, width, height, hash, score, selected, groupId }
+  let groups = [];
+  let modalMode = 'confirm';
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  pickBtn.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    if (files.length > 300) {
+      showToast('一次太多啦，建议 50~100 张～');
+    }
+    resetState();
+    statusText.textContent = '正在读取照片...';
+    progressWrap.classList.remove('hidden');
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      progressBar.style.width = Math.round(((i + 1) / files.length) * 60) + '%';
+      if (i % 8 === 0) await new Promise(r => setTimeout(r, 0));
+      try {
+        const url = URL.createObjectURL(file);
+        const meta = await loadImageMeta(url);
+        const hash = await computeDHash(url);
+        allPhotos.push({
+          file,
+          name: file.name,
+          size: file.size,
+          url,
+          width: meta.width,
+          height: meta.height,
+          hash,
+          score: 0,
+          selected: false,
+          groupId: -1
+        });
+      } catch (err) {
+        console.warn('跳过无法读取的照片', file.name, err);
+      }
+    }
+
+    statusText.textContent = '正在比对相似照片...';
+    progressBar.style.width = '75%';
+    await new Promise(r => setTimeout(r, 30));
+
+    buildGroups();
+    renderGroups();
+    progressBar.style.width = '100%';
+    statusText.textContent = `共读取 ${allPhotos.length} 张，找到 ${groups.length} 组相似/重复照片`;
+    setTimeout(() => progressWrap.classList.add('hidden'), 600);
+  });
+
+  function resetState() {
+    allPhotos.forEach(p => URL.revokeObjectURL(p.url));
+    allPhotos = [];
+    groups = [];
+    groupsContainer.innerHTML = '';
+    summary.classList.add('hidden');
+    bottomBar.classList.add('hidden');
+    progressBar.style.width = '0%';
+  }
+
+  function loadImageMeta(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function computeDHash(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = 9, h = 8;
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h).data;
+          const gray = [];
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const idx = (y * w + x) * 4;
+              const g = data[idx] * 0.299 + data[idx + 1] * 0.587 + data[idx + 2] * 0.114;
+              gray.push(g);
+            }
+          }
+          let hash = 0n;
+          let bit = 0n;
+          for (let y = 0; y < 8; y++) {
+            for (let x = 0; x < 8; x++) {
+              const left = gray[y * 9 + x];
+              const right = gray[y * 9 + x + 1];
+              if (left > right) hash |= (1n << bit);
+              bit++;
+            }
+          }
+          resolve(hash);
+        } catch (e) { reject(e); }
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function hammingDistance(a, b) {
+    let x = a ^ b;
+    let dist = 0;
+    while (x > 0n) {
+      if (x & 1n) dist++;
+      x >>= 1n;
+    }
+    return dist;
+  }
+
+  function scorePhoto(p) {
+    const pixels = p.width * p.height;
+    // 分辨率 + 文件大小 + 横竖构图稍微加分
+    return Math.log10(pixels + 1) * 100 + Math.log10(p.size + 1) * 60;
+  }
+
+  function buildGroups() {
+    allPhotos.forEach(p => { p.score = scorePhoto(p); p.groupId = -1; p.selected = false; });
+    groups = [];
+    const used = new Array(allPhotos.length).fill(false);
+    const THRESHOLD = 8; // 汉明距离 <= 8 视为相似，可调 6~10
+
+    for (let i = 0; i < allPhotos.length; i++) {
+      if (used[i]) continue;
+      const group = [allPhotos[i]];
+      used[i] = true;
+      for (let j = i + 1; j < allPhotos.length; j++) {
+        if (used[j]) continue;
+        const dist = hammingDistance(allPhotos[i].hash, allPhotos[j].hash);
+        if (dist <= THRESHOLD) {
+          group.push(allPhotos[j]);
+          used[j] = true;
+        }
+      }
+      if (group.length > 1) {
+        group.sort((a, b) => b.score - a.score);
+        const gid = groups.length;
+        group.forEach((p, idx) => {
+          p.groupId = gid;
+          p.isBest = idx === 0;
+          p.selected = idx !== 0; // 默认勾选非最佳
+        });
+        groups.push(group);
+      }
+    }
+  }
+
+  function renderGroups() {
+    groupsContainer.innerHTML = '';
+    if (!groups.length) {
+      summary.classList.add('hidden');
+      bottomBar.classList.add('hidden');
+      groupsContainer.innerHTML = `<div class="card" style="text-align:center;color:#9a8a92;font-size:13px;">没有发现重复或相似照片，太干净啦 ✨</div>`;
+      return;
+    }
+
+    summary.classList.remove('hidden');
+    bottomBar.classList.remove('hidden');
+
+    groups.forEach((group, gid) => {
+      const card = document.createElement('div');
+      card.className = 'group';
+
+      const totalSize = group.reduce((s, p) => s + p.size, 0);
+      const delSize = group.filter(p => p.selected).reduce((s, p) => s + p.size, 0);
+
+      card.innerHTML = `
+        <div class="group-head">
+          <div class="group-title">第 ${gid + 1} 组 · 共 ${group.length} 张</div>
+          <div class="group-meta">可省 ${formatSize(delSize)}</div>
+        </div>
+        <div class="photo-grid"></div>
+      `;
+
+      const grid = card.querySelector('.photo-grid');
+      group.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'photo-item' + (p.isBest ? ' best' : '') + (p.selected ? ' selected' : '');
+        item.innerHTML = `
+          <img src="${p.url}" alt="${p.name}" loading="lazy" />
+          ${p.isBest ? '<span class="badge badge-best">✨ 最佳</span>' : '<span class="badge badge-del">待删</span>'}
+          ${!p.isBest ? '<span class="check">✓</span>' : ''}
+          <div class="photo-info">
+            <div class="name">${p.name}</div>
+            <div>${p.width}×${p.height} · ${formatSize(p.size)}</div>
+          </div>
+        `;
+        if (!p.isBest) {
+          item.addEventListener('click', () => {
+            p.selected = !p.selected;
+            item.classList.toggle('selected', p.selected);
+            updateSummary();
+          });
+        }
+        grid.appendChild(item);
+      });
+
+      groupsContainer.appendChild(card);
+    });
+
+    updateSummary();
+  }
+
+  function updateSummary() {
+    let selectedCount = 0;
+    let selectedSize = 0;
+    groups.forEach(group => {
+      group.forEach(p => {
+        if (p.selected) {
+          selectedCount++;
+          selectedSize += p.size;
+        }
+      });
+    });
+
+    selectedCountEl.textContent = selectedCount;
+    selectedSizeEl.textContent = formatSize(selectedSize);
+    delCountTopEl.textContent = selectedCount;
+    saveSizeEl.textContent = formatSize(selectedSize);
+    groupCountEl.textContent = groups.length;
+  }
+
+  confirmBtn.addEventListener('click', () => {
+    const toDelete = [];
+    groups.forEach(group => group.forEach(p => { if (p.selected) toDelete.push(p); }));
+    if (!toDelete.length) {
+      showToast('还没有勾选要删的照片哦～');
+      return;
+    }
+    const totalSize = toDelete.reduce((s, p) => s + p.size, 0);
+    modalMode = 'confirm';
+    resultListWrap.classList.add('hidden');
+    modalEmoji.textContent = '🥺';
+    modalTitle.textContent = `确认删除这 ${toDelete.length} 张吗？`;
+    modalDesc.textContent = `预计释放 ${formatSize(totalSize)}。每组的最佳照片会保留，不会删除。`;
+    modalOk.textContent = '确认';
+    modalCancel.textContent = '再想想';
+    modalMask.classList.remove('hidden');
+  });
+
+  modalCancel.addEventListener('click', () => {
+    modalMask.classList.add('hidden');
+  });
+
+  modalOk.addEventListener('click', () => {
+    if (modalMode === 'confirm') {
+      const toDelete = [];
+      groups.forEach(group => group.forEach(p => { if (p.selected) toDelete.push(p); }));
+      const totalSize = toDelete.reduce((s, p) => s + p.size, 0);
+
+      modalMode = 'result';
+      modalEmoji.textContent = '🎉';
+      modalTitle.textContent = '待删清单已生成';
+      modalDesc.textContent = `共 ${toDelete.length} 张，约 ${formatSize(totalSize)}。网页无法直接删 iPhone 相册，请按下面清单回相册手动删除。`;
+      resultListWrap.classList.remove('hidden');
+      resultList.innerHTML = toDelete.map((p, i) => `<div>${i + 1}. ${p.name} · ${formatSize(p.size)}</div>`).join('');
+      modalOk.textContent = '复制清单';
+      modalCancel.textContent = '关闭';
+    } else {
+      const toDelete = [];
+      groups.forEach(group => group.forEach(p => { if (p.selected) toDelete.push(p); }));
+      const text = toDelete.map((p, i) => `${i + 1}. ${p.name} (${formatSize(p.size)})`).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('清单已复制，去相册删吧～');
+          modalMask.classList.add('hidden');
+        }).catch(() => {
+          showToast('复制失败，请手动截图清单');
+        });
+      } else {
+        showToast('请手动截图清单');
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
