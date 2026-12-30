@@ -1,0 +1,9 @@
+{
+  "name": "萌萌清理",
+  "short_name": "萌萌清理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff7fa",
+  "theme_color": "#fff1f6",
+  "lang": "zh-CN"
+}

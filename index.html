@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff1f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="萌萌清理">
+<link rel="manifest" href="manifest.json">
+<title>萌萌清理 ♡</title>
+<style>
+:root{--pink:#e98bb2;--deep:#a84f78;--bg:#fff7fa;--ink:#46343d;--muted:#927d86;--line:#f3dce6;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#fff1f6 0,#fff9fb 260px,#fff 100%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+main{max-width:760px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.brand{font-size:25px;font-weight:800;color:var(--deep)}.sub{font-size:12px;color:var(--muted);margin-top:4px}
+.pill{background:#ffe3ee;color:#a84f78;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:17px;margin:12px 0;box-shadow:0 6px 22px #b65c8010}
+h2{font-size:17px;margin:0 0 7px}p{font-size:13px;line-height:1.6;color:var(--muted);margin:6px 0}
+.hero{background:#fff;border:1px solid var(--line);border-radius:25px;padding:20px;box-shadow:0 8px 26px #b65c8012}
+.heroTitle{font-size:20px;font-weight:800}.hero p{max-width:500px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stat{background:#fff5f9;border-radius:15px;padding:12px 8px;text-align:center}.stat b{display:block;font-size:20px;color:var(--deep)}.stat span{font-size:11px;color:var(--muted)}
+button,.fileBtn{border:0;border-radius:15px;padding:13px 16px;font-size:14px;font-weight:700;cursor:pointer;background:var(--pink);color:white;display:inline-flex;justify-content:center;align-items:center;gap:7px}
+button.secondary{background:#fff0f6;color:var(--deep);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.actions button,.actions .fileBtn{flex:1}
+input[type=file]{display:none}
+.notice{background:#fff8e9;border:1px solid #f4e3b9;color:#806a3d;border-radius:15px;padding:12px;font-size:12px;line-height:1.55;margin-top:12px}
+.progress{height:8px;background:#f8e7ee;border-radius:99px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:var(--pink);transition:width .2s}
+.group{margin:13px 0}.groupHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.groupHead strong{font-size:14px}.groupHead small{color:var(--muted)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.photo{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;position:relative}.photo img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.photo .meta{padding:7px;font-size:10px;color:var(--muted);line-height:1.4}.tag{position:absolute;top:6px;left:6px;background:#fff;border-radius:99px;padding:4px 7px;font-size:10px;color:var(--deep);font-weight:700}
+.best{outline:2px solid #e98bb2}.empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:13px}
+footer{text-align:center;color:#b29da6;font-size:11px;padding:16px 0}
+.hidden{display:none!important}.warning{color:#a45a39}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="brand">♡ 萌萌清理</div><div class="sub">让相册清爽一点点 · 1.0 轻量版</div></div><span class="pill">本地处理</span></header>
+<section class="hero">
+<div class="heroTitle">给重复照片做个整理吧 ✿</div>
+<p>选择照片后，萌萌会在当前设备上分析重复与相似图片，并推荐一张更值得保留的照片。</p>
+<div class="stats">
+<div class="stat"><b id="total">0</b><span>已选照片</span></div>
+<div class="stat"><b id="dupes">0</b><span>重复组</span></div>
+<div class="stat"><b id="similar">0</b><span>相似组</span></div>
+</div>
+<div class="actions">
+<label class="fileBtn" for="picker">＋ 选择照片</label>
+<button id="scan" disabled>开始扫描</button>
+</div>
+<input id="picker" type="file" accept="image/*" multiple>
+<div class="progress hidden" id="progressWrap"><div class="bar" id="bar"></div></div>
+<p id="status">提示：建议每次先选 30–100 张照片，避免手机内存不足。</p>
+</section>
+<section class="card">
+<h2>扫描结果 ♡</h2>
+<p>完全重复：文件内容一致。相似照片：使用缩略图特征进行初步筛选，结果需要你肉眼确认。</p>
+<div id="results"><div class="empty">还没有扫描结果。先选择一些照片开始吧～</div></div>
+</section>
+<section class="card">
+<h2>如何安全删除？</h2>
+<p>1. 在结果中查看每组照片，确认推荐保留项。</p>
+<p>2. 点选需要清理的照片，记下它们的缩略图和文件名。</p>
+<p>3. 打开 iPhone「照片」App，按日期或文件名找到照片并删除。</p>
+<div class="notice">重要：网页应用无法直接删除 iPhone 系统相册原图。删除前请确认保留照片；删除后可在「最近删除」中恢复，清空「最近删除」才会真正释放空间。开启 iCloud 照片时，删除会同步到其他设备。</div>
+</section>
+<footer>萌萌清理 · 不上传、不登录、不自动删除</footer>
+</main>
+<script>
+const picker=document.getElementById('picker'), scanBtn=document.getElementById('scan');
+let files=[], urls=[], groups=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(0)} KB`:`${(n/1048576).toFixed(1)} MB`;
+picker.addEventListener('change',()=>{
+  urls.forEach(URL.revokeObjectURL); urls=[];
+  files=Array.from(picker.files||[]).filter(f=>f.type.startsWith('image/'));
+  $('total').textContent=files.length; $('dupes').textContent='0'; $('similar').textContent='0';
+  $('results').innerHTML='<div class="empty">已选择 '+files.length+' 张照片。点击「开始扫描」。</div>';
+  $('status').textContent=files.length>150?'照片较多，建议分批选择；本次仍可扫描，但可能较慢。':'准备就绪。建议每次先选 30–100 张照片。';
+  scanBtn.disabled=!files.length;
+});
+async function digest(file){const buf=await file.arrayBuffer();const hash=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function loadImage(file){return new Promise((resolve,reject)=>{const u=URL.createObjectURL(file);urls.push(u);const im=new Image();im.onload=()=>resolve({im,u});im.onerror=reject;im.src=u})}
+async function phash(file){
+ const {im}=await loadImage(file); const c=document.createElement('canvas');c.width=9;c.height=8;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,9,8);
+ const d=x.getImageData(0,0,9,8).data;let bits='';
+ for(let y=0;y<8;y++)for(let xx=0;xx<8;xx++){let a=0,b=0;for(let k=0;k<3;k++){a+=d[(y*9+xx)*4+k];b+=d[(y*9+xx+1)*4+k]}bits+=a>b?'1':'0'}
+ return bits;
+}
+function distance(a,b){let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++;return n}
+function bestIndex(items){return items.map((it,i)=>({i,score:Math.log(Math.max(1,it.file.size))*0.15+Math.min(it.file.size,8000000)/8000000})).sort((a,b)=>b.score-a.score)[0].i}
+scanBtn.addEventListener('click',async()=>{
+ if(!files.length)return;
+ scanBtn.disabled=true;$('progressWrap').classList.remove('hidden');$('status').textContent='正在本地分析，请保持页面打开…';
+ const items=[];groups=[];const exact=new Map();
+ try{
+  for(let i=0;i<files.length;i++){
+   const f=files[i];let h=await digest(f);
+   const item={file:f,hash:h,ph:null};
+   items.push(item);
+   if(!exact.has(h))exact.set(h,[]);exact.get(h).push(i);
+   $('bar').style.width=((i+1)/files.length*55)+'%';
+   $('status').textContent=`正在检查文件 ${i+1}/${files.length}…`;
+  }
+  const exactGroups=[...exact.values()].filter(g=>g.length>1).map(indices=>({type:'exact',indices}));
+  const used=new Set(exactGroups.flatMap(g=>g.indices));
+  const candidates=[];
+  for(let i=0;i<items.length;i++){
+   if(used.has(i))continue;
+   items[i].ph=await phash(items[i].file);
+   candidates.push(i);
+   $('bar').style.width=(55+(i+1)/items.length*45)+'%';
+   $('status').textContent=`正在比较相似程度 ${i+1}/${items.length}…`;
+  }
+  const near=[],taken=new Set();
+  for(let a=0;a<candidates.length;a++){
+   const i=candidates[a];if(taken.has(i))continue;let cluster=[i];
+   for(let b=a+1;b<candidates.length;b++){
+    const j=candidates[b];if(taken.has(j))continue;
+    if(distance(items[i].ph,items[j].ph)<=6){cluster.push(j);taken.add(j)}
+   }
+   if(cluster.length>1){taken.add(i);near.push({type:'similar',indices:cluster})}
+  }
+  groups=[...exactGroups,...near];render(items);$('dupes').textContent=exactGroups.length;$('similar').textContent=near.length;
+  $('status').textContent=`扫描完成：找到 ${exactGroups.length} 组完全重复、${near.length} 组疑似相似照片。`;
+ }catch(e){$('status').textContent='扫描遇到问题：'+(e.message||'请减少每次选择的照片数量后重试。')}
+ $('bar').style.width='100%';scanBtn.disabled=false;
+});
+function render(items){
+ if(!groups.length){$('results').innerHTML='<div class="empty">没有发现重复或明显相似的照片，真棒！♡</div>';return}
+ let html='';
+ groups.forEach((g,gi)=>{
+  const keep=bestIndex(g.indices.map(i=>items[i]));
+  html+=`<div class="group"><div class="groupHead"><strong>${g.type==='exact'?'完全重复':'疑似相似'} · 第 ${gi+1} 组</strong><small>${g.indices.length} 张</small></div><div class="photos">`;
+  g.indices.forEach((idx,k)=>{
+   const f=items[idx].file,u=URL.createObjectURL(f);urls.push(u);
+   html+=`<div class="photo ${k===keep?'best':''}"><span class="tag">${k===keep?'建议保留':'请核对'}</span><img src="${u}" loading="lazy"><div class="meta">${escapeHtml(f.name)}<br>${fmt(f.size)}</div></div>`;
+  });
+  html+='</div></div>';
+ });
+ $('results').innerHTML=html;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
